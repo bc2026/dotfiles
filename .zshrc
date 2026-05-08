@@ -70,7 +70,11 @@ ZSH_THEME="robbyrussell"
 # Custom plugins may be added to $ZSH_CUSTOM/plugins/
 # Example format: plugins=(rails git textmate ruby lighthouse)
 # Add wisely, as too many plugins slow down shell startup.
-plugins=(git)
+plugins=(
+  git
+  sudo
+  extract
+)
 
 source $ZSH/oh-my-zsh.sh
 
@@ -103,16 +107,53 @@ source $ZSH/oh-my-zsh.sh
 # alias zshconfig="mate ~/.zshrc"
 # alias ohmyzsh="mate ~/.oh-my-zsh"
 
-source ~/.zplug/init.zsh
-zplug "zsh-users/zsh-autosuggestions"
-zplug "zsh-users/zsh-history-substring-search"
-zplug zdharma-continuum/fast-syntax-highlighting
-zplug install   # run once to install
-zplug load
-export PATH="/usr/local/bin:$PATH"
-export PATH="/Applications/Cursor.app/Contents/Resources/app/bin:$PATH"
-export PATH="/opt/homebrew/bin:$PATH"
-alias agent="cursor-agent"
-alias agent="cursor-agent"
+# History behavior
+HISTSIZE=10000
+SAVEHIST=10000
+HISTFILE="$HOME/.zsh_history"
+setopt HIST_IGNORE_DUPS
+setopt HIST_IGNORE_ALL_DUPS
+setopt SHARE_HISTORY
+setopt APPEND_HISTORY
+
+# Completion behavior
+autoload -U compinit && compinit
+zstyle ':completion:*' menu select
+zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}'
+
+# Helper: prepend to PATH only when a directory exists
+path_prepend() {
+  [[ -d "$1" ]] && path=("$1" $path)
+}
+
+path_prepend "$HOME/.local/bin"
+path_prepend "/usr/local/bin"
+path_prepend "/opt/homebrew/bin"
+path_prepend "/Applications/Cursor.app/Contents/Resources/app/bin"
+export PATH
+
+# Optional zplug support, if user chooses to keep zplug plugins.
+if [[ -f "$HOME/.zplug/init.zsh" ]]; then
+  source "$HOME/.zplug/init.zsh"
+  zplug "zsh-users/zsh-autosuggestions"
+  zplug "zsh-users/zsh-history-substring-search"
+  zplug "zdharma-continuum/fast-syntax-highlighting"
+  if ! zplug check --verbose; then
+    zplug install
+  fi
+  zplug load
+fi
+
+# NVM (common Linux and macOS locations)
 export NVM_DIR="$HOME/.nvm"
-[ -s "/opt/homebrew/opt/nvm/nvm.sh" ] && \. "/opt/homebrew/opt/nvm/nvm.sh"
+[[ -s "$NVM_DIR/nvm.sh" ]] && source "$NVM_DIR/nvm.sh"
+[[ -s "/opt/homebrew/opt/nvm/nvm.sh" ]] && source "/opt/homebrew/opt/nvm/nvm.sh"
+
+# Useful aliases
+alias dotfiles="cd $HOME/docs/dotfiles"
+alias zshconfig="$EDITOR $HOME/.zshrc"
+alias reloadzsh="source $HOME/.zshrc"
+alias agent="cursor-agent"
+
+# Machine-specific overrides (optional)
+[[ -f "$HOME/.zshrc.local" ]] && source "$HOME/.zshrc.local"
